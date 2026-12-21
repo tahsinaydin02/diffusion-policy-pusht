@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.ipynb_checkpoints/
+
+# Training outputs, checkpoints and datasets (large, reproducible)
+outputs/
+checkpoints/
+*.safetensors
+*.pt
+*.pth
+data/
+wandb/
+
+# macOS
+.DS_Store
