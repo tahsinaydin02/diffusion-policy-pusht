@@ -4,7 +4,11 @@ Copies the notebook with changed parameters and a kernel-metadata.json (private,
 internet on) into outputs/kaggle/<slug>/. It uploads nothing: it prints the push command.
 
     python scripts/prepare_kaggle.py --user <kaggle-username> speed-test
-    python scripts/prepare_kaggle.py --user <kaggle-username> full --steps 30000
+    python scripts/prepare_kaggle.py --user <kaggle-username> image --steps 30000
+    python scripts/prepare_kaggle.py --user <kaggle-username> keypoints --steps 30000
+
+`image` (run A) and `keypoints` (run B) each train and evaluate one policy in its own session,
+because both together come too close to Kaggle's 12 h limit. Use the same --steps for both.
 """
 import argparse
 import json
@@ -29,8 +33,8 @@ def set_params(notebook, params):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--user", required=True, help="Kaggle username")
-    parser.add_argument("mode", choices=["speed-test", "full"])
-    parser.add_argument("--steps", type=int, help="training steps per run, required for 'full'")
+    parser.add_argument("mode", choices=["speed-test", "image", "keypoints"])
+    parser.add_argument("--steps", type=int, help="training steps, required for image and keypoints")
     args = parser.parse_args()
 
     if args.mode == "speed-test":
@@ -38,8 +42,9 @@ def main():
         timeout_s = 3600  # cap, in case a run hangs
     else:
         if not args.steps:
-            parser.error("'full' needs --steps, chosen from the measured speed")
-        params = {"STEPS": args.steps}
+            parser.error(f"'{args.mode}' needs --steps, chosen from the measured speed")
+        other = "B" if args.mode == "image" else "A"
+        params = {"STEPS": args.steps, "RUN_SPEED_TEST": False, f"RUN_TRAIN_{other}": False, f"RUN_EVAL_{other}": False}
         timeout_s = 12 * 3600
 
     title = f"PushT Diffusion Policy {args.mode.replace('-', ' ')}"
@@ -71,7 +76,7 @@ def main():
     print(f"Prepared {path} with {params}")
     print(f"Start:  .venv/bin/kaggle kernels push -p {path} --timeout {timeout_s}")
     print(f"Status: .venv/bin/kaggle kernels status {args.user}/{slug}")
-    # Only the zip: a full run also leaves about 6 GB of checkpoints in the Kaggle output.
+    # Only the zip: a training run also leaves a 3 GB checkpoint in the Kaggle output.
     print(
         f"Fetch:  .venv/bin/kaggle kernels output {args.user}/{slug} "
         f"-p outputs/kaggle_out/{slug} --file-pattern pusht_results.zip"
