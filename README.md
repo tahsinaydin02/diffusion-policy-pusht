@@ -114,3 +114,7 @@ The plain `lerobot-train` and `lerobot-eval` commands are in [`docs/commands.md`
 | `results/` | Raw `eval_info.json` of all three runs, and the figures |
 | `docs/commands.md` | Install, training and evaluation commands |
 | `docs/runs.md` | Settings, timings and results of the runs |
+
+## License
+
+[MIT](LICENSE)
