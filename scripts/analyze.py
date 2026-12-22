@@ -3,7 +3,8 @@
 Reads every `<results-dir>/eval_<run>/eval_info.json` (as written by `lerobot-eval` and
 `scripts/eval_no_video.py`) and:
 
-- prints a results table and an episode-by-episode comparison of image vs. keypoints,
+- prints a results table and an episode-by-episode comparison of image vs. keypoints
+  (with an exact McNemar test),
 - saves `success_rate.png` and `max_reward_distribution.png` to `<results-dir>/figures/`.
 
     python scripts/analyze.py --results-dir results
@@ -13,6 +14,7 @@ solved. A policy that never touches the T-block still scores its starting overla
 """
 import argparse
 import json
+import math
 from pathlib import Path
 
 import matplotlib
@@ -73,15 +75,26 @@ def assign_colors(names):
 
 def results_table(runs):
     lines = [
-        "| Run | Success % | 95% Wilson CI | Avg max reward | Episodes |",
-        "|---|---|---|---|---|",
+        "| Run | Success % | 95% Wilson CI | Avg max reward | Best reward >= 0.95 | Episodes |",
+        "|---|---|---|---|---|---|",
     ]
     for name, r in runs.items():
         lo, hi = r["ci95"]
         lines.append(
-            f"| {name} | {r['pc_success']:.1f} | [{lo:.1f}, {hi:.1f}] | {r['avg_max_reward']:.3f} | {r['n']} |"
+            f"| {name} | {r['pc_success']:.1f} | [{lo:.1f}, {hi:.1f}] | {r['avg_max_reward']:.3f} "
+            f"| {np.sum(r['max_rewards'] >= 0.95)} | {r['n']} |"
         )
     return "\n".join(lines)
+
+
+def mcnemar_p(only_a, only_b):
+    """Exact two-sided McNemar test on the episodes that only one of the two policies solved.
+
+    If both policies were equally good, each such episode would go to either one like a coin flip.
+    """
+    n = only_a + only_b
+    tail = sum(math.comb(n, k) for k in range(min(only_a, only_b) + 1)) / 2**n
+    return min(1.0, 2 * tail)
 
 
 def paired_comparison(a, b):
@@ -91,6 +104,7 @@ def paired_comparison(a, b):
     """
     sa, sb = a["successes"], b["successes"]
     diff = b["max_rewards"] - a["max_rewards"]
+    p = mcnemar_p(int(np.sum(sa & ~sb)), int(np.sum(~sa & sb)))
     return "\n".join([
         "| Same start state, solved by | Episodes |",
         "|---|---|",
@@ -99,6 +113,7 @@ def paired_comparison(a, b):
         f"| keypoints only | {np.sum(~sa & sb)} |",
         f"| neither | {np.sum(~sa & ~sb)} |",
         "",
+        f"Exact McNemar test: p = {p:.4f}",
         f"Mean difference in best reward (keypoints - image): {diff.mean():+.3f}",
     ])
 
