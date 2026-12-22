@@ -27,16 +27,25 @@ lerobot-train \
   --output_dir=outputs/diffusion_image --seed=1000
 ```
 
-Keypoints:
+Keypoints. The default `normalization_mapping` has no `ENV` entry, so it is set here. Without it, the
+keypoints enter the network as raw pixel positions.
 
 ```bash
 lerobot-train \
   --dataset.repo_id=lerobot/pusht_keypoints \
   --policy.type=diffusion --policy.device=cuda --policy.push_to_hub=false \
   --env.type=pusht --env.obs_type=environment_state_agent_pos \
+  --policy.normalization_mapping='{"VISUAL": "MEAN_STD", "STATE": "MIN_MAX", "ENV": "MIN_MAX", "ACTION": "MIN_MAX"}' \
   --steps=30000 --batch_size=64 \
   --env_eval_freq=0 --save_freq=10000 \
   --output_dir=outputs/diffusion_keypoints --seed=1000
+```
+
+`scripts/check_inputs.py` takes the same flags. It prints the value range of every input as the
+network receives it and stops if one is not normalized:
+
+```bash
+python scripts/check_inputs.py <lerobot-train flags> --steps=1 --save_checkpoint=false
 ```
 
 One checkpoint takes about 2.9 GB, including the optimizer state.
