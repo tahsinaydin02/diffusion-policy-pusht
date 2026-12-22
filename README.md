@@ -103,7 +103,7 @@ the commands to start it and to fetch the results:
 .venv/bin/python scripts/analyze.py --results-dir results
 ```
 
-The plain `lerobot-train` and `lerobot-eval` commands are in [`VERIFIED_SETUP.md`](VERIFIED_SETUP.md).
+The plain `lerobot-train` and `lerobot-eval` commands are in [`docs/commands.md`](docs/commands.md).
 
 ## Repository
 
@@ -112,5 +112,5 @@ The plain `lerobot-train` and `lerobot-eval` commands are in [`VERIFIED_SETUP.md
 | `notebooks/train_eval_kaggle.ipynb` | Install, input check, training, evaluation, packaging |
 | `scripts/` | Input check, evaluation without video, Kaggle preparation, analysis |
 | `results/` | Raw `eval_info.json` of all three runs, and the figures |
+| `docs/commands.md` | Install, training and evaluation commands |
 | `docs/runs.md` | Settings, timings and results of the runs |
-| `VERIFIED_SETUP.md` | Install, training and evaluation commands |
